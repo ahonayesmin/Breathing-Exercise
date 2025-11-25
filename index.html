@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>4-7-8 Breathing — Responsive</title>
+  <style>
+    :root{
+      --size: min(62vmin, 420px);
+      --ring: calc(var(--size) + 24px);
+      --bg: #0f172a;
+      --accent: linear-gradient(90deg,#60a5fa,#7c3aed);
+      color-scheme: dark;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:radial-gradient(ellipse at 20% 10%, rgba(124,58,237,0.08), transparent 10%), var(--bg);}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px;box-sizing:border-box;}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;max-width:500px;width:100%;}
+    .breath-container{width:var(--ring);height:var(--ring);display:grid;place-items:center;position:relative;}
+    svg{transform:rotate(-90deg);width:100%;height:100%;overflow:visible;}
+    .ring-base{fill:none;stroke:rgba(255,255,255,0.1);stroke-width:12;}
+    .ring-progress{fill:none;stroke:url(#grad);stroke-width:12;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:1000;transition:stroke-dashoffset 0.1s linear;}
+    .circle-center{
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.03);
+    }
+    .phase-label{font-size:clamp(24px,4vmin,36px);font-weight:600;margin-bottom:6px;}
+    .phase-timer{font-size:clamp(40px,6vmin,60px);font-weight:bold;}
+    .controls{display:flex;gap:12px;align-items:center;margin-top:20px;}
+    button{appearance:none;border:0;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,#111827,#0b1220);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    button.primary{background:var(--accent);}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="breath-container">
+        <div class="circle-center">
+            <div class="phase-label" id="phaseLabel">Ready</div>
+            <div class="phase-timer" id="phaseTimer">00</div>
+          
+
+          </div>
+        <svg viewBox="0 0 220 220" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="grad" x1="0%" x2="100%">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-base" cx="110" cy="110" r="92"></circle>
+          <circle class="ring-progress" id="progressRing" cx="110" cy="110" r="92" stroke="url(#grad)"></circle>
+          
+        </svg>
+        
+      </div>
+      <div class="controls">
+        <button id="startBtn" class="primary">Start</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Reset</button>
+        
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const phases = [
+      {name:'Inhale', duration:4},
+      {name:'Hold', duration:7},
+      {name:'Exhale', duration:8}
+    ];
+
+  let totalSeconds = 0;
+  let interval = null;
+  
+    const progressRing = document.getElementById('progressRing');
+    const phaseLabel = document.getElementById('phaseLabel');
+    const phaseTimer = document.getElementById('phaseTimer');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+  const timer1 = document.getElementById('timer1');
+  
+    const R = 92;
+    const C = 2*Math.PI*R;
+    progressRing.style.strokeDasharray = C;
+    progressRing.style.strokeDashoffset = C;
+
+    let running=false, phaseIndex=0, phaseStart=null, phaseElapsed=0, paused=false;
+
+    function formatSeconds(s){ return String(Math.ceil(s)).padStart(2,'0'); }
+
+    function startCycle(){
+      if(!running){ running=true; paused=false; phaseIndex=0; phaseStart=performance.now(); startBtn.textContent='Running'; requestAnimationFrame(loop);
+        
+        if (!interval) {
+    interval = setInterval(() => {
+      totalSeconds++;
+      updateTimer();
+    }, 1000);
+  }
+        
+      }
+      else if(paused){ paused=false; phaseStart=performance.now()-phaseElapsed*1000; startBtn.textContent='Running'; requestAnimationFrame(loop);}
+    }
+    function pauseCycle(){
+      
+      clearInterval(interval);
+  interval = null;
+      
+      if(!running) return; paused=true; startBtn.textContent='Start'; }
+    function resetCycle(){ running=false; paused=false; phaseIndex=0; phaseStart=null; phaseElapsed=0;
+      progressRing.style.strokeDashoffset=C; phaseLabel.textContent='Ready'; phaseTimer.textContent='00'; startBtn.textContent='Start';
+    }
+  
+  function updateTimer() {
+  let minutes = Math.floor(totalSeconds / 60);
+  let seconds = totalSeconds % 60;
+
+  let minStr = minutes.toString().padStart(2, '0');
+  let secStr = seconds.toString().padStart(2, '0');
+
+  timer1.textContent = `${minStr}:${secStr}`;
+}
+  
+
+    function loop(now){
+      if(paused) return;
+      if(!phaseStart) phaseStart=now;
+      const currentPhase = phases[phaseIndex];
+      phaseElapsed = (now - phaseStart)/1000;
+      const t = Math.min(phaseElapsed/currentPhase.duration,1);
+      progressRing.style.strokeDashoffset = C*(1-t);
+      phaseLabel.textContent = currentPhase.name;
+      phaseTimer.textContent = formatSeconds(currentPhase.duration - phaseElapsed);
+      if(t >= 1){
+        phaseIndex = (phaseIndex+1) % phases.length;
+        phaseStart = now;
+        progressRing.style.strokeDashoffset = C;
+      }
+      requestAnimationFrame(loop);
+    }
+
+    startBtn.addEventListener('click', startCycle);
+    pauseBtn.addEventListener('click', pauseCycle);
+    resetBtn.addEventListener('click', resetCycle);
+
+    window.addEventListener('load', ()=>{ progressRing.style.transition='stroke-dashoffset 0.15s linear'; });
+  
+  </script>
+  
+  
+  
+</body>
+</html>
